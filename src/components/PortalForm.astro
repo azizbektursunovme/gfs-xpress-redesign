@@ -49,7 +49,7 @@ const endpoint = import.meta.env.PUBLIC_PORTAL_ENDPOINT ?? '';
       </div>
       <div class="field">
         <label class="label" for="p-phone">Phone <span class="opt">(optional)</span></label>
-        <div class="input-wrap"><Icon name="phone" /><input class="input" id="p-phone" name="phone" type="tel" autocomplete="tel" pattern="[0-9()+.\s-]{10,20}" placeholder="(636) 555-0100" data-msg="Enter a phone number with area code, or leave it empty." aria-describedby="p-phone-err" /></div>
+        <div class="input-wrap"><Icon name="phone" /><input class="input" id="p-phone" name="phone" type="tel" autocomplete="tel" pattern="[0-9\s\(\)\+\.\-]{10,20}" placeholder="(636) 555-0100" data-msg="Enter a phone number with area code, or leave it empty." aria-describedby="p-phone-err" /></div>
         <p class="field-error" id="p-phone-err"></p>
       </div>
       <div class="field span-2">

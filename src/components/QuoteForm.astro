@@ -88,7 +88,7 @@ const endpoint = import.meta.env.PUBLIC_QUOTE_ENDPOINT ?? '';
       </div>
       <div class="field">
         <label class="label" for="q-phone">Phone <span class="opt">(optional)</span></label>
-        <div class="input-wrap"><Icon name="phone" /><input class="input" id="q-phone" name="phone" type="tel" autocomplete="tel" pattern="[0-9()+.\s-]{10,20}" placeholder="(636) 555-0100" data-msg="Enter a phone number with area code, or leave it empty." aria-describedby="q-phone-err" /></div>
+        <div class="input-wrap"><Icon name="phone" /><input class="input" id="q-phone" name="phone" type="tel" autocomplete="tel" pattern="[0-9\s\(\)\+\.\-]{10,20}" placeholder="(636) 555-0100" data-msg="Enter a phone number with area code, or leave it empty." aria-describedby="q-phone-err" /></div>
         <p class="field-error" id="q-phone-err"></p>
       </div>
       <div class="field span-2">

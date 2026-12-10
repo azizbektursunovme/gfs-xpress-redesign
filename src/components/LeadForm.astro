@@ -124,13 +124,51 @@ const { id, endpoint, source, submitLabel, sendingLabel, successTitle, successTe
       } finally { clearTimeout(timer); }
     };
 
+    // Shape each form for the GFS Express backend (the API behind the admin panel), using the same
+    // fields the old site sent: quotes go to POST /public/quotes, everything else to
+    // POST /public/contact-requests. Fields the backend has no column for go into the notes/message.
+    function toBackend(source: string, d: Record<string, string>, f: HTMLFormElement) {
+      const label = (name: string) => {
+        if (!d[name]) return undefined;
+        const el = f.querySelector<HTMLSelectElement>(`select[name="${name}"]`);
+        return el?.selectedOptions[0]?.textContent?.trim() || d[name];
+      };
+      const lines = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join('\n') || undefined;
+      const field = (title: string, v?: string) => (v ? `${title}: ${v}` : undefined);
+      const parts = (d.name || '').split(/\s+/).filter(Boolean);
+      const person = {
+        firstName: parts[0] || '',
+        lastName: parts.slice(1).join(' ') || '-',
+        email: d.email,
+        phone: d.phone,
+      };
+      if (source === 'website-quote') {
+        const weight = Number(String(d.weightLbs || '').replace(/[^0-9.]/g, ''));
+        return {
+          name: d.name, email: d.email, phone: d.phone, company: d.company,
+          origin: d.pickup, destination: d.delivery, cargoType: d.commodity,
+          weight: weight > 0 ? weight : undefined,
+          customerNotes: lines(d.notes, field('Pickup date', d.pickupDate), field('Equipment', d.equipment)),
+        };
+      }
+      if (source === 'website-carrier-setup') {
+        return { ...person, message: lines('Carrier setup request', field('Company', d.company), field('MC', d.mc),
+          field('DOT', d.dot), field('Equipment', d.equipment), field('Trucks', d.trucks), field('Lanes', d.lanes)) };
+      }
+      if (source === 'website-login-request') {
+        return { ...person, message: lines('Portal login request', field('Role', d.role), field('Company', d.company),
+          field('Reference', d.reference)) };
+      }
+      return { ...person, message: lines(field('Topic', label('topic')), field('Position', label('position')), d.message) };
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errorBox.hidden = true;
       if (!validate()) return;
-      const data: Record<string, unknown> = {};
-      new FormData(form).forEach((v, k) => { data[k] = typeof v === 'string' ? v.trim() || null : null; });
-      const payload = { ...data, source: root.dataset.source, page: location.pathname, submittedAt: new Date().toISOString() };
+      const data: Record<string, string> = {};
+      new FormData(form).forEach((v, k) => { if (typeof v === 'string' && v.trim()) data[k] = v.trim(); });
+      const payload = toBackend(root.dataset.source || '', data, form);
       setSending(true);
       try {
         await send(payload);

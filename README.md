@@ -127,11 +127,10 @@ Xarita: `src/data/us-map.json` (`node scripts/build-us-map.mjs`, bosh ofis koord
 ## Forma API (dasturchi uchun)
 
 Hamma formalar `POST` qiladi, JSON, `Content-Type: application/json`. 2xx javob = yuborildi, boshqasi yoki 15 soniyada javob yo'q = xato.
-Har payload'da: `source`, `page`, `submittedAt`.
+Payload GFS Express backend'i (admin panel API'si) formatida, eski saytdagi maydonlar bilan (`LeadForm.astro`dagi `toBackend`):
 
-- Quote: `pickup, delivery, pickupDate, equipment, commodity, weightLbs, company, name, email, phone, notes`
-- Carrier: `company, mc, dot, equipment, trucks, lanes, name, email, phone`
-- Portal: `role, company, name, email, phone, reference`
-- Contact: `topic, position, name, email, phone, message`
+- Quote → `POST /public/quotes`: `name, email, phone, company, origin, destination, cargoType, weight (son), customerNotes` (izoh + pickup sanasi + equipment).
+- Contact, Carrier, Portal → `POST /public/contact-requests`: `firstName, lastName, email, phone, message`.
+  Ism birinchi so'z va qolgani bo'linadi (familiya bo'lmasa `-`). Qolgan maydonlar `message` ichida qator-qator: `Topic`, `Position`, carrier uchun `Company, MC, DOT, Equipment, Trucks, Lanes`, portal uchun `Role, Company, Reference`.
 
-API boshqa domenda bo'lsa, CORS'da sayt domenini ruxsat eting.
+ItSoft-dev/gfs-express-frontend-new'da sayt `public/` ichida turadi va formalar shu domendagi `/api/public/quotes` va `/api/public/contact-requests` proksisiga yuboradi (build'da `PUBLIC_QUOTE_ENDPOINT=/api/public/quotes`, qolgan uchtasi `/api/public/contact-requests`). Proksi backend'ga uzatadi, shuning uchun CORS va https→http muammosi yo'q.

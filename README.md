@@ -39,6 +39,44 @@ Sozlamalar (`.env.example` dan `.env` qiling):
 
 Endpoint bo'sh bo'lsa forma **preview rejimda**: hech narsa yuborilmaydi va buni ochiq aytadi.
 
+## Serverga deploy (Docker)
+
+Server: 204.48.19.225. Hozirgi jonli sayt `gfs-express-frontend` konteynerida, port 3047. Host'dagi nginx/certbot
+gfs-xpress.com'ni `127.0.0.1:3047` ga proxy qiladi. Yangi konteyner xuddi shu portda ishlaydi, host nginx'ini o'zgartirish kerak emas.
+
+`PUBLIC_*` qiymatlari build paytida HTML'ga yoziladi, shuning uchun `--build-arg` bilan beriladi. Birini o'zgartirsangiz, image qayta yig'iladi.
+Kalit yoki parol yo'q: bu qiymatlar baribir brauzerga ochiq ketadi.
+
+```bash
+git clone https://github.com/azizbektursunovme/gfs-xpress-redesign.git /opt/gfs-xpress-web
+cd /opt/gfs-xpress-web && git pull
+
+docker build -t gfs-xpress-web:$(git rev-parse --short HEAD) \
+  --build-arg PUBLIC_QUOTE_ENDPOINT=https://<api>/quote \
+  --build-arg PUBLIC_CARRIER_ENDPOINT=https://<api>/carrier \
+  --build-arg PUBLIC_PORTAL_ENDPOINT=https://<api>/portal \
+  --build-arg PUBLIC_CONTACT_ENDPOINT=https://<api>/contact \
+  --build-arg PUBLIC_TRACK_URL=https://<tms>/track \
+  --build-arg PUBLIC_PORTAL_URL=https://<tms>/login \
+  .
+
+# 1) avval boshqa portda tekshiring
+docker run -d --name gfs-xpress-web-test -p 127.0.0.1:3048:80 gfs-xpress-web:<sha>
+curl -sI http://127.0.0.1:3048/ http://127.0.0.1:3048/quote/ http://127.0.0.1:3048/technology/   # 200, 200, 301
+
+# 2) rahbar tasdig'idan keyin: eski konteynerni rollback uchun saqlab, almashtiring
+docker tag gfs-express-frontend:latest gfs-express-frontend:pre-redesign-<sana>
+docker stop gfs-express-frontend && docker rename gfs-express-frontend gfs-express-frontend-old
+docker run -d --name gfs-xpress-web --restart unless-stopped -p 127.0.0.1:3047:80 gfs-xpress-web:<sha>
+docker rm -f gfs-xpress-web-test
+```
+
+Rollback: `docker rm -f gfs-xpress-web && docker rename gfs-express-frontend-old gfs-express-frontend && docker start gfs-express-frontend`.
+
+- `Dockerfile`: Node 24 da `npm ci` + `npm run build`, keyin `nginx:alpine` `dist/` ni beradi.
+- `deploy/nginx.conf`: toza URL'lar, 404 sahifa, kesh sarlavhalari, eski `/technology/`, `/resources/`, `/testimonials/` uchun 301.
+- `.env`, `node_modules`, `dist` repoga ham, image'ga ham tushmaydi (`.gitignore`, `.dockerignore`).
+
 ## Sahifalar
 
 | Sahifa | Holati | Izoh |
